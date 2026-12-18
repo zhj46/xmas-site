@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圣诞祝福</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(ellipse at 50% 0%, #1b3a5c 0%, #0b1a2e 55%, #060f1c 100%);
+    color: #eaf2ff;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px 60px;
+  }
+  #app { width: 100%; max-width: 520px; }
+  h1 { font-size: 28px; color: #ffe9a8; letter-spacing: 2px; }
+  h2 { font-size: 22px; color: #ffe9a8; }
+  h3 { font-size: 16px; color: #ffe9a8; margin-bottom: 10px; }
+  .sub { color: #9fb6d0; font-size: 14px; margin: 8px 0 20px; }
+  .hint { color: #7f97b3; font-size: 12px; margin-top: 14px; text-align: center; }
+  .err { color: #ff8a8a; font-size: 13px; min-height: 18px; margin-top: 10px; text-align: center; }
+  .tip { color: #7f97b3; font-size: 12px; text-align: center; margin-top: 14px; line-height: 1.6; }
+
+  input, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.07);
+    color: #eaf2ff;
+    font-size: 15px;
+    outline: none;
+    margin-bottom: 12px;
+  }
+  input:focus, textarea:focus { border-color: #ffb84d; background: rgba(255,255,255,0.1); }
+  input::placeholder, textarea::placeholder { color: #6f86a0; }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(180deg, #e74c3c, #c0392b);
+    box-shadow: 0 4px 16px rgba(231,76,60,0.35);
+    margin-bottom: 12px;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: none;
+    color: #cfe0f5;
+  }
+  .btn.big { padding: 18px; font-size: 17px; }
+  .link { background: none; border: none; color: #9fc3ea; font-size: 14px; cursor: pointer; padding: 4px 0; }
+  .link:hover { color: #ffe9a8; }
+
+  .center-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 28px 22px;
+    margin-top: 20px;
+    backdrop-filter: blur(8px);
+  }
+  .logo { font-size: 56px; text-align: center; margin-bottom: 8px; }
+  .center-card h1, .center-card .sub { text-align: center; }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 22px; font-size: 14px; color: #9fb6d0;
+  }
+  .home-title { text-align: center; margin-bottom: 22px; }
+
+  .page-head {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .page-head h2 { flex: 1; }
+  .tree-no {
+    background: rgba(255,184,77,0.16);
+    color: #ffce7a;
+    border: 1px solid rgba(255,184,77,0.35);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+  }
+
+  .tree-stage {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    aspect-ratio: 400 / 520;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+  }
+  .tree-stage svg { display: block; width: 100%; height: 100%; }
+
+  .ball {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .ball-inner {
+    width: 42px; height: 42px;
+    margin: 0 auto;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+    background: radial-gradient(circle at 32% 28%, #fff3f0 0%, #ff6b5e 42%, #c0392b 100%);
+    box-shadow: 0 0 14px rgba(255,90,70,0.75), inset 0 -4px 6px rgba(0,0,0,0.25);
+    border: 2px solid rgba(255,220,180,0.75);
+    transition: transform .15s;
+  }
+  .ball:hover .ball-inner { transform: scale(1.12); }
+  .ball.locked .ball-inner {
+    background: radial-gradient(circle at 32% 28%, #8fa3ba 0%, #4a607a 55%, #2c3e52 100%);
+    box-shadow: 0 0 10px rgba(140,170,200,0.45);
+    border-color: rgba(200,220,240,0.4);
+  }
+  .ball-sign {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: 11px;
+    color: #ffe9a8;
+    background: rgba(0,0,0,0.55);
+    padding: 1px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+    max-width: 88px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ball-count {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 10px;
+    color: #b9cbe0;
+    background: rgba(0,0,0,0.45);
+    padding: 0 6px;
+    border-radius: 8px;
+  }
+
+  .pager {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; margin: 18px 0;
+  }
+  .pager button {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #cfe0f5;
+    padding: 8px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .pager button:disabled { opacity: 0.35; cursor: not-allowed; }
+  .pager span { color: #ffe9a8; font-size: 14px; min-width: 56px; text-align: center; }
+
+  .write-box {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px;
+    margin-top: 16px;
+  }
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .icon-item {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 8px 2px 6px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .icon-item .em { font-size: 24px; display: block; line-height: 1.2; }
+  .icon-item .nm { font-size: 10px; color: #9fb6d0; margin-top: 2px; display: block; }
+  .icon-item.active {
+    border-color: #ffb84d;
+    background: rgba(255,184,77,0.16);
+    box-shadow: 0 0 12px rgba(255,184,77,0.35);
+  }
+  .icon-tip {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    background: rgba(255,184,77,0.1);
+    border: 1px solid rgba(255,184,77,0.28);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #ffd98f;
+    margin-bottom: 12px;
+  }
+  .icon-tip button {
+    background: #ffb84d; border: none; color: #2a1c00;
+    font-size: 12px; font-weight: 600; padding: 5px 12px;
+    border-radius: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .count { text-align: right; font-size: 12px; color: #7f97b3; margin: -6px 2px 12px 0; }
+  .check { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: #b9cbe0; margin-bottom: 16px; cursor: pointer; line-height: 1.5; }
+  .check input { width: 16px; height: 16px; margin: 2px 0 0 0; flex-shrink: 0; accent-color: #e74c3c; }
+
+  .panel {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .account-item {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .account-item:last-child { border-bottom: none; }
+  .account-item .uname { font-weight: 600; color: #eaf2ff; }
+  .account-item .role {
+    font-size: 11px; padding: 2px 8px; border-radius: 10px;
+    background: rgba(255,184,77,0.15); color: #ffce7a;
+  }
+  .account-item .role.admin { background: rgba(231,76,60,0.2); color: #ff9a8d; }
+  .account-item .meta { color: #9fb6d0; font-size: 12px; }
+  .account-item .mini {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #cfe0f5;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .account-item .mini.del { color: #ff9a8d; border-color: rgba(255,90,70,0.4); }
+
+  .modal-mask {
+    position: fixed; inset: 0;
+    background: rgba(3,8,16,0.72);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; z-index: 100;
+  }
+  .modal {
+    background: #14263d;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 18px;
+    padding: 22px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 78vh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin-bottom: 14px; }
+  .modal-body { font-size: 14px; line-height: 1.75; color: #dbe8f7; margin-bottom: 16px; }
+  .modal-body .from { color: #9fb6d0; font-size: 13px; margin-bottom: 8px; }
+  .modal-body .locked-tip { color: #ffce7a; font-size: 13px; }
+  .modal-body .wordcount { color: #7f97b3; font-size: 12px; margin-top: 8px; }
+  .modal-body .blessing-item { padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,0.12); }
+  .modal-body .blessing-item:last-child { border-bottom: none; }
+  .modal-body .blessing-item .sig { color: #ffce7a; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://gdzsemlaxhjdqmvxvedz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_4SH2VC3waldxjyPLGNr6GA_DhsFkXqj';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const TOKEN_KEY = 'xmas_token';
+const app = document.getElementById('app');
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, m => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[m]));
+}
+function formatTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function getQuery(name) {
+  return new URLSearchParams(location.search).get(name);
+}
+function showModal(title, bodyHtml) {
+  const mask = document.createElement('div');
+  mask.className = 'modal-mask';
+  mask.innerHTML = `<div class="modal"><h3>${title}</h3><div class="modal-body">${bodyHtml}</div><button class="btn" id="modalCloseBtn">关闭</button></div>`;
+  document.body.appendChild(mask);
+  mask.querySelector('#modalCloseBtn').onclick = () => mask.remove();
+  mask.onclick = e => { if (e.target === mask) mask.remove(); };
+}
+
+async function loginWithUsername(username, password) {
+  const { data, error } = await supabase.rpc('login', { p_username: username, p_password: password });
+  if (error) throw new Error(error.message);
+  if (!data?.ok) throw new Error(data?.error || '登录失败');
+  localStorage.setItem(TOKEN_KEY, data.token);
+  return data.user;
+}
+async function getMyProfile() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return null;
+  const { data, error } = await supabase.rpc('get_my_profile', { p_token: token });
+  if (error || !data?.ok) { localStorage.removeItem(TOKEN_KEY); return null; }
+  return data.user;
+}
+
+function renderLoginPage() {
+  app.innerHTML = `
+    <div class="center-card">
+      <div class="logo">🎄</div>
+      <h1>圣诞祝福</h1>
+      <p class="sub">登录后开启你的圣诞树</p>
+      <input id="loginUser" placeholder="用户名" autocomplete="username">
+      <input id="loginPass" type="password" placeholder="密码" autocomplete="current-password">
+      <button class="btn big" id="loginBtn">登 录</button>
+      <p class="err" id="loginErr"></p>
+    </div>
+  `;
+  const doLogin = async () => {
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value;
+    const errEl = document.getElementById('loginErr');
+    if (!u || !p) { errEl.textContent = '请输入用户名和密码'; return; }
+    try {
+      const user = await loginWithUsername(u, p);
+      renderHomePage(user);
+    } catch (e) {
+      errEl.textContent = e.message;
+    }
+  };
+  document.getElementById('loginBtn').onclick = doLogin;
+  document.getElementById('loginPass').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+}
+
+function renderHomePage(profile) {
+  app.innerHTML = `
+    <div class="center-card">
+      <div class="topbar">
+        <span>🎄 圣诞快乐，${esc(profile.username)}</span>
+        <button class="link" id="logoutBtn">退出登录</button>
+      </div>
+      <div class="home-title"><h2>你想做什么？</h2></div>
+      <button class="btn big" id="btnMyTree">🎄 我的圣诞树</button>
+      <button class="btn big" id="btnWrite">✍️ 写圣诞树祝福</button>
+      ${profile.role === 'admin' ? '<button class="btn ghost" id="btnAdmin">🔐 后台管理</button>' : ''}
+      <p class="tip">你的树号：${profile.tree_no ?? '未分配'}　|　把树号告诉朋友，或分享邀请链接</p>
+    </div>
+  `;
+  document.getElementById('logoutBtn').onclick = () => {
+    localStorage.removeItem(TOKEN_KEY);
+    location.reload();
+  };
+  document.getElementById('btnMyTree').onclick = () => renderMyTreePage(profile);
+  document.getElementById('btnWrite').onclick = () => renderWriteTreeNoPage(profile);
+  if (profile.role === 'admin') {
+    document.getElementById('btnAdmin').onclick = () => renderAdminPage(profile);
+  }
+}
+
+function renderWriteTreeNoPage(profile) {
+  app.innerHTML = `
+    <div class="center-card">
+      <button class="link" id="backBtn">← 返回首页</button>
+      <h2 style="margin-top:14px;">输入树号</h2>
+      <p class="sub">输入你想送祝福的那棵树的 4 位树号</p>
+      <input id="treeNoInput" type="number" placeholder="例如：4821" min="1000" max="9999">
+      <button class="btn big" id="goBtn">下一步</button>
+      <p class="err" id="treeErr"></p>
+    </div>
+  `;
+  document.getElementById('backBtn').onclick = () => renderHomePage(profile);
+  document.getElementById('goBtn').onclick = () => {
+    const val = document.getElementById('treeNoInput').value.trim();
+    const errEl = document.getElementById('treeErr');
+    if (!val) { errEl.textContent = '请输入树号'; return; }
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < 1000 || n > 9999) {
+      errEl.textContent = '树号必须是 1000~9999 之间的 4 位数字';
+      return;
+    }
+    renderOtherTreePage(n, profile, false);
+  };
+}
+
+const BALL_POSITIONS = [
+  { left: '50%', top: '25%' },
+  { left: '43%', top: '40%' }, { left: '57%', top: '40%' },
+  { left: '33%', top: '56%' }, { left: '50%', top: '56%' }, { left: '67%', top: '56%' },
+  { left: '24%', top: '72%' }, { left: '39%', top: '72%' }, { left: '61%', top: '72%' }, { left: '76%', top: '72%' }
+];
+
+function treeSVG() {
+  return `
+  <svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0a1a33"/>
+        <stop offset="55%" stop-color="#12304f"/>
+        <stop offset="100%" stop-color="#1e4a6b"/>
+      </linearGradient>
+      <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f6fdf9"/>
+        <stop offset="100%" stop-color="#c3e3d2"/>
+      </linearGradient>
+      <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#6b4a2b"/>
+        <stop offset="50%" stop-color="#8a6238"/>
+        <stop offset="100%" stop-color="#5a3d22"/>
+      </linearGradient>
+      <radialGradient id="moonGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fffbe8"/>
+        <stop offset="100%" stop-color="#ffe9a8"/>
+      </radialGradient>
+    </defs>
+    <rect width="400" height="520" fill="url(#skyGrad)"/>
+    <g fill="#ffffff">
+      <circle cx="46" cy="38" r="1.4" opacity="0.9"/>
+      <circle cx="92" cy="72" r="1" opacity="0.6"/>
+      <circle cx="150" cy="34" r="1.2" opacity="0.75"/>
+      <circle cx="218" cy="58" r="1" opacity="0.55"/>
+      <circle cx="286" cy="40" r="1.3" opacity="0.8"/>
+      <circle cx="342" cy="88" r="1" opacity="0.6"/>
+      <circle cx="30" cy="112" r="1" opacity="0.5"/>
+      <circle cx="372" cy="140" r="1.2" opacity="0.65"/>
+      <circle cx="70" cy="160" r="0.9" opacity="0.45"/>
+      <circle cx="330" cy="200" r="1" opacity="0.5"/>
+    </g>
+    <circle cx="330" cy="78" r="20" fill="url(#moonGrad)" opacity="0.95"/>
+    <circle cx="330" cy="78" r="28" fill="#ffe9a8" opacity="0.12"/>
+    <path d="M0,474 Q100,448 200,466 T400,458 L400,520 L0,520 Z" fill="#dcecf5" opacity="0.92"/>
+    <rect x="184" y="452" width="32" height="56" rx="4" fill="url(#trunkGrad)"/>
+    <polygon points="200,100 128,215 272,215" fill="url(#snowGrad)"/>
+    <ellipse cx="200" cy="215" rx="72" ry="11" fill="#ffffff" opacity="0.92"/>
+    <polygon points="200,165 100,300 300,300" fill="url(#snowGrad)"/>
+    <ellipse cx="200" cy="300" rx="100" ry="13" fill="#ffffff" opacity="0.92"/>
+    <polygon points="200,240 72,390 328,390" fill="url(#snowGrad)"/>
+    <ellipse cx="200" cy="390" rx="128" ry="15" fill="#ffffff" opacity="0.92"/>
+    <polygon points="200,320 45,470 355,470" fill="url(#snowGrad)"/>
+    <ellipse cx="200" cy="470" rx="155" ry="17" fill="#ffffff" opacity="0.92"/>
+    <polygon points="200,100 128,215 200,215" fill="#ffffff" opacity="0.18"/>
+    <polygon points="200,165 100,300 200,300" fill="#ffffff" opacity="0.18"/>
+    <polygon points="200,240 72,390 200,390" fill="#ffffff" opacity="0.18"/>
+    <polygon points="200,320 45,470 200,470" fill="#ffffff" opacity="0.18"/>
+    <g fill="#ffd166">
+      <circle cx="176" cy="188" r="2.6" opacity="0.95"/>
+      <circle cx="224" cy="188" r="2.6" opacity="0.95"/>
+      <circle cx="150" cy="262" r="2.6" opacity="0.9"/>
+      <circle cx="200" cy="272" r="2.6" opacity="0.9"/>
+      <circle cx="250" cy="262" r="2.6" opacity="0.9"/>
+      <circle cx="118" cy="344" r="3" opacity="0.9"/>
+      <circle cx="166" cy="356" r="3" opacity="0.9"/>
+      <circle cx="234" cy="356" r="3" opacity="0.9"/>
+      <circle cx="282" cy="344" r="3" opacity="0.9"/>
+      <circle cx="86" cy="430" r="3" opacity="0.85"/>
+      <circle cx="140" cy="442" r="3" opacity="0.85"/>
+      <circle cx="200" cy="448" r="3" opacity="0.85"/>
+      <circle cx="260" cy="442" r="3" opacity="0.85"/>
+      <circle cx="314" cy="430" r="3" opacity="0.85"/>
+    </g>
+    <g transform="translate(200,84)">
+      <ellipse cx="-24" cy="-2" rx="25" ry="16" transform="rotate(-28)" fill="#d32f2f"/>
+      <ellipse cx="24" cy="-2" rx="25" ry="16" transform="rotate(28)" fill="#d32f2f"/>
+      <path d="M-7,8 L-16,44 L-3,35 L0,10 Z" fill="#c62828"/>
+      <path d="M7,8 L16,44 L3,35 L0,10 Z" fill="#c62828"/>
+      <circle cx="0" cy="0" r="9.5" fill="#b71c1c"/>
+    </g>
+  </svg>`;
+}
+
+async function renderMyTreePage(profile) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const { data, error } = await supabase.rpc('get_my_tree', { p_token: token });
+  if (error || !data?.ok) {
+    app.innerHTML = `<p class="tip">加载失败：${esc(data?.error || error?.message || '未知错误')}</p>`;
+    return;
+  }
+  const treeNo = data.tree_no;
+  const blessings = data.blessings || [];
+  const unlockTime = data.unlock_time;
+  const unlocked = !!data.unlocked;
+
+  const PAGE_SIZE = 10;
+  let currentPage = 1;
+  const totalPages = Math.max(1, Math.ceil(blessings.length / PAGE_SIZE));
+
+  function paint() {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const items = blessings.slice(start, start + PAGE_SIZE);
+
+    app.innerHTML = `
+      <div class="page-head">
+        <button class="link" id="backBtn">← 返回首页</button>
+        <h2>我的圣诞树</h2>
+        <span class="tree-no">树号 ${treeNo}</span>
+      </div>
+      <div class="tree-stage">
+        ${treeSVG()}
+        ${items.map((b, i) => {
+          const pos = BALL_POSITIONS[i] || { left: '50%', top: '50%' };
+          return `
+            <div class="ball ${unlocked ? '' : 'locked'}" style="left:${pos.left};top:${pos.top};" data-id="${b.id}">
+              <div class="ball-inner">${unlocked ? '🎁' : '🔒'}</div>
+              <div class="ball-sign">${esc(b.signature)}</div>
+              <div class="ball-count">${b.length}字</div>
+            </div>`;
+        }).join('')}
+      </div>
+      ${blessings.length === 0 ? '<p class="tip">还没有人给你的圣诞树挂祝福，把树号或邀请链接分享出去吧～</p>' : ''}
+      <div class="pager">
+        <button id="prevBtn" ${currentPage === 1 ? 'disabled' : ''}>上一页</button>
+        <span>${currentPage} / ${totalPages}</span>
+        <button id="nextBtn" ${currentPage === totalPages ? 'disabled' : ''}>下一页</button>
+      </div>
+      <button class="btn big" id="shareBtn">🔗 分享给别人</button>
+      <p class="tip">
+        共收到 ${blessings.length} 条祝福<br>
+        ${unlocked ? '祝福内容已解锁 🎉' : `祝福将在 ${esc(formatTime(unlockTime))} 后揭晓，之前只能看到字数`}
+      </p>
+    `;
+
+    document.getElementById('backBtn').onclick = () => renderHomePage(profile);
+    document.getElementById('prevBtn').onclick = () => { currentPage--; paint(); };
+    document.getElementById('nextBtn').onclick = () => { currentPage++; paint(); };
+    document.getElementById('shareBtn').onclick = async () => {
+      const url = `${location.origin}${location.pathname}?invite=${treeNo}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        showModal('分享链接', `<p>邀请链接已复制：</p><p style="word-break:break-all;color:#ffce7a;font-size:13px;">${esc(url)}</p><p class="wordcount">对方打开后无需登录，可直接给你写祝福。</p>`);
+      } catch (e) {
+        showModal('分享链接', `<p style="word-break:break-all;color:#ffce7a;font-size:13px;">${esc(url)}</p>`);
+      }
+    };
+
+    app.querySelectorAll('.ball').forEach(el => {
+      el.onclick = () => {
+        const id = Number(el.dataset.id);
+        const b = blessings.find(x => x.id === id);
+        if (!b) return;
+        if (!unlocked) {
+          showModal('祝福详情', `
+            <p class="from">来自 <b>${esc(b.signature)}</b> 的祝福</p>
+            <p class="locked-tip">🔒 ${esc(formatTime(unlockTime))} 后可查看</p>
+            <p class="wordcount">这条祝福共 ${b.length} 字</p>
+          `);
+        } else {
+          showModal('祝福详情', `
+            <p class="from">来自 <b>${esc(b.signature)}</b> 的祝福</p>
+            <p>${esc(b.content || '')}</p>
+            <p class="wordcount">${b.is_public ? '公开祝福' : '私密祝福'} · ${b.length} 字</p>
+          `);
+        }
+      };
+    });
+  }
+  paint();
+}
+
+const ICONS = [
+  { emoji: '🍲', name: '小火锅', line: '天冷了，一起吃火锅吧！' },
+  { emoji: '🐴', name: '马上有钱', line: '马上有钱，马上有对象！' },
+  { emoji: '🎯', name: '一定上岸', line: '这次一定上岸！我在岸上等你' },
+  { emoji: '⏰', name: '准点下班', line: '祝你每天准点下班，快乐加倍' },
+  { emoji: '⛄', name: '小雪人', line: '堆个雪人，祝你冬天快乐' },
+  { emoji: '👜', name: '显眼包', line: '做最闪亮的显眼包！' },
+  { emoji: '🐱', name: '圣诞小猫', line: '喵～圣诞快乐，小鱼干管够' },
+  { emoji: '🥞', name: '画大饼', line: '老板画的饼，咱不吃！' },
+  { emoji: '🦌', name: '小驯鹿', line: '驯鹿拉雪橇，礼物送到家' },
+  { emoji: '🍎', name: '平安果', line: '平平安安，圣诞快乐' }
+];
+
+async function renderOtherTreePage(treeNo, user, fromInvite) {
+  app.innerHTML = `<p class="tip">加载中...</p>`;
+  const { data, error } = await supabase.rpc('get_other_tree_preview', { p_tree_no: Number(treeNo) });
+  if (error || !data?.ok) {
+    app.innerHTML = `
+      <div class="center-card">
+        <h2 style="text-align:center;">树号不存在</h2>
+        <p class="sub" style="text-align:center;">${esc(data?.error || error?.message || '请确认树号是否正确')}</p>
+        <button class="btn" id="backBtn">返回</button>
+      </div>`;
+    document.getElementById('backBtn').onclick = () => {
+      if (fromInvite) renderLoginPage();
+      else renderHomePage(user);
+    };
+    return;
+  }
+
+  const ownerName = data.owner_username;
+  const blessings = data.blessings || [];
+  const unlockTime = data.unlock_time;
+  const unlocked = !!data.unlocked;
+
+  const PAGE_SIZE = 10;
+  let currentPage = 1;
+  let writeOpen = !!fromInvite;
+  const totalPages = Math.max(1, Math.ceil(blessings.length / PAGE_SIZE));
+
+  function paint() {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const items = blessings.slice(start, start + PAGE_SIZE);
+
+    app.innerHTML = `
+      <div class="page-head">
+        ${fromInvite ? '' : '<button class="link" id="backHomeBtn">← 返回首页</button>'}
+        <h2>${esc(ownerName)}的圣诞树</h2>
+        <span class="tree-no">树号 ${treeNo}</span>
+      </div>
+
+      ${fromInvite ? '<p class="tip" style="margin-bottom:12px;">你正在通过邀请链接写祝福，无需登录</p>' : ''}
+
+      <div class="tree-stage">
+        ${treeSVG()}
+        ${items.map((b, i) => {
+          const pos = BALL_POSITIONS[i] || { left: '50%', top: '50%' };
+          const canRead = !!b.content;
+          return `
+            <div class="ball ${canRead ? '' : 'locked'}" style="left:${pos.left};top:${pos.top};" data-id="${b.id}">
+              <div class="ball-inner">${canRead ? '🎁' : '🔒'}</div>
+              <div class="ball-sign">${esc(b.signature)}</div>
+              <div class="ball-count">${b.length}字</div>
+            </div>`;
+        }).join('')}
+      </div>
+
+      ${blessings.length === 0 ? '<p class="tip">这棵树还没有祝福，快来写下第一条吧～</p>' : ''}
+
+      <div class="pager">
+        <button id="prevBtn" ${currentPage === 1 ? 'disabled' : ''}>上一页</button>
+        <span>${currentPage} / ${totalPages}</span>
+        <button id="nextBtn" ${currentPage === totalPages ? 'disabled' : ''}>下一页</button>
+      </div>
+
+      <p class="tip" style="margin-bottom:14px;">
+        共 ${blessings.length} 条祝福<br>
+        ${unlocked
+          ? '已解锁：公开祝福可点击查看，私密祝福仅树主人可见'
+          : `未到解锁时间（${esc(formatTime(unlockTime))}），所有祝福内容暂不可查看`}
+      </p>
+
+      ${!writeOpen && !fromInvite ? '<button class="btn big" id="openWriteBtn">✍️ 撰写祝福</button>' : ''}
+
+      ${writeOpen ? `
+        <div class="write-box">
+          <h3>给 ${esc(ownerName)} 写祝福</h3>
+          <div class="icon-grid" id="iconGrid">
+            ${ICONS.map((ic, i) => `
+              <div class="icon-item" data-index="${i}">
+                <span class="em">${ic.emoji}</span>
+                <span class="nm">${ic.name}</span>
+              </div>`).join('')}
+          </div>
+          <div class="icon-tip" id="iconTip" style="display:none;">
+            <span id="tipText"></span>
+            <button id="useLineBtn">用这句</button>
+          </div>
+          <textarea id="contentInput" maxlength="1000" placeholder="写下你的祝福..."></textarea>
+          <div class="count"><span id="charCount">0</span>/1000</div>
+          <input id="signInput" placeholder="你的署名" maxlength="20">
+          <label class="check">
+            <input type="checkbox" id="publicCheck">
+            <span>祝福内容是公开还是只给自己和对方看（不勾选则公开，勾选则私密）</span>
+          </label>
+          <button class="btn big" id="submitBtn">挂上去</button>
+          <p class="err" id="writeErr"></p>
+        </div>
+      ` : ''}
+
+      ${fromInvite ? '<button class="btn ghost" id="toLoginBtn" style="margin-top:14px;">我也要登录</button>' : ''}
+    `;
+
+    if (!fromInvite) document.getElementById('backHomeBtn').onclick = () => renderHomePage(user);
+    document.getElementById('prevBtn').onclick = () => { currentPage--; paint(); };
+    document.getElementById('nextBtn').onclick = () => { currentPage++; paint(); };
+
+    app.querySelectorAll('.ball').forEach(el => {
+      el.onclick = () => {
+        const id = Number(el.dataset.id);
+        const b = blessings.find(x => x.id === id);
+        if (!b) return;
+
+        if (b.content) {
+          showModal('祝福详情', `
+            <p class="from">来自 <b>${esc(b.signature)}</b> 的公开祝福</p>
+            <p>${esc(b.content)}</p>
+            <p class="wordcount">共 ${b.length} 字</p>
+          `);
+        } else {
+          const reason = !unlocked
+            ? `🔒 未到查看时间（${esc(formatTime(unlockTime))}），公开祝福内容也暂不可查看`
+            : '🔒 这条是私密祝福，仅树主人可见';
+          showModal('祝福信息', `
+            <p class="from">来自 <b>${esc(b.signature)}</b> 的祝福</p>
+            <p class="wordcount">共 ${b.length} 字</p>
+            <p class="locked-tip" style="margin-top:8px;">${reason}</p>
+          `);
+        }
+      };
+    });
+
+    if (!writeOpen && !fromInvite) {
+      document.getElementById('openWriteBtn').onclick = () => {
+        writeOpen = true;
+        paint();
+        const ta = document.getElementById('contentInput');
+        if (ta) ta.focus();
+      };
+    }
+
+    if (fromInvite) {
+      document.getElementById('toLoginBtn').onclick = () => {
+        history.replaceState(null, '', location.pathname);
+        renderLoginPage();
+      };
+    }
+
+    if (writeOpen) bindWriteForm(treeNo, user, fromInvite);
+  }
+
+  paint();
+}
+
+function bindWriteForm(treeNo, user, fromInvite) {
+  let selectedIcon = -1;
+  const contentEl = document.getElementById('contentInput');
+  const charCountEl = document.getElementById('charCount');
+  const iconTip = document.getElementById('iconTip');
+  const tipText = document.getElementById('tipText');
+  const errEl = document.getElementById('writeErr');
+
+  contentEl.oninput = () => { charCountEl.textContent = contentEl.value.length; };
+
+  document.querySelectorAll('.icon-item').forEach(el => {
+    el.onclick = () => {
+      const idx = Number(el.dataset.index);
+      selectedIcon = idx;
+      document.querySelectorAll('.icon-item').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+      tipText.textContent = ICONS[idx].line;
+      iconTip.style.display = 'flex';
+    };
+  });
+
+  document.getElementById('useLineBtn').onclick = () => {
+    if (selectedIcon < 0) return;
+    contentEl.value = ICONS[selectedIcon].line;
+    charCountEl.textContent = contentEl.value.length;
+    contentEl.focus();
+  };
+
+  document.getElementById('submitBtn').onclick = async () => {
+    errEl.textContent = '';
+    const content = contentEl.value.trim();
+    const signature = document.getElementById('signInput').value.trim();
+    if (!content) { errEl.textContent = '请填写祝福内容'; return; }
+    if (!signature) { errEl.textContent = '请填写署名'; return; }
+
+    const isPublic = !document.getElementById('publicCheck').checked;
+
+    const { data, error } = await supabase.rpc('write_blessing', {
+      p_tree_no: Number(treeNo),
+      p_content: content,
+      p_signature: signature,
+      p_is_public: isPublic
+    });
+    if (error) { errEl.textContent = '提交失败：' + error.message; return; }
+    if (!data?.ok) { errEl.textContent = '提交失败：' + (data?.error || '未知错误'); return; }
+
+    if (fromInvite) {
+      app.innerHTML = `
+        <div class="center-card">
+          <div class="logo">🎁</div>
+          <h1 style="text-align:center;">祝福已挂上！</h1>
+          <p class="sub" style="text-align:center;">你的祝福已经挂上这棵圣诞树啦</p>
+          <button class="btn big" id="againBtn">再写一条</button>
+          <button class="btn ghost" id="loginBtn">我也要登录</button>
+        </div>
+      `;
+      document.getElementById('againBtn').onclick = () => renderOtherTreePage(treeNo, null, true);
+      document.getElementById('loginBtn').onclick = () => {
+        history.replaceState(null, '', location.pathname);
+        renderLoginPage();
+      };
+    } else {
+      showModal('提交成功', `<p>祝福已挂上！</p><p class="wordcount">${isPublic ? '已设为公开：解锁后他人可查看内容。' : '已设为私密：仅树主人可查看内容。'}</p>`);
+      renderOtherTreePage(treeNo, user, false);
+    }
+  };
+}
+
+async function renderAdminPage(profile) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const { data, error } = await supabase.rpc('admin_list_accounts', { p_token: token });
+  if (error || !data?.ok) {
+    app.innerHTML = `<p class="tip">加载失败：${esc(data?.error || error?.message || '无权限')}</p>`;
+    return;
+  }
+
+  const accounts = data.accounts || [];
+  const unlockTime = data.unlock_time || '2026-12-24T20:00:00+08:00';
+  const dtValue = (() => {
+    const d = new Date(unlockTime);
+    if (isNaN(d.getTime())) return '2026-12-24T20:00';
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  })();
+
+  const listHtml = accounts.map(a => {
+    const isAdmin = a.role === 'admin';
+    return `
+      <div class="account-item">
+        <span class="uname">${esc(a.username)}</span>
+        <span class="role ${isAdmin ? 'admin' : ''}">${isAdmin ? '管理员' : '普通用户'}</span>
+        <span class="meta">树号 ${a.tree_no ?? '-'} · ${a.blessing_count} 条祝福</span>
+        ${a.tree_no && a.blessing_count > 0 ? `<button class="mini" data-view="${a.tree_no}">查看祝福</button>` : ''}
+        ${!isAdmin ? `<button class="mini del" data-del="${esc(a.username)}">删除</button>` : ''}
+      </div>`;
+  }).join('');
+
+  app.innerHTML = `
+    <div class="page-head">
+      <button class="link" id="backBtn">← 返回首页</button>
+      <h2>后台管理</h2>
+    </div>
+
+    <div class="panel">
+      <h3>祝福查看时间设置</h3>
+      <p class="tip" style="text-align:left;margin:0 0 10px;">
+        当前：<span style="color:#ffe9a8;">${esc(formatTime(unlockTime))}</span>
+      </p>
+      <input type="datetime-local" id="unlockInput" value="${dtValue}">
+      <button class="btn" id="saveUnlockBtn">保存查看时间</button>
+      <p class="err" id="unlockErr"></p>
+    </div>
+
+    <div class="panel">
+      <h3>创建账号</h3>
+      <input id="newUser" placeholder="用户名" autocomplete="off">
+      <input id="newPass" placeholder="密码" autocomplete="off">
+      <button class="btn" id="createBtn">创建账号</button>
+      <p class="err" id="createErr"></p>
+    </div>
+
+    <div class="panel">
+      <h3>账号列表</h3>
+      <div id="accountList">${listHtml}</div>
+    </div>
+  `;
+
+  document.getElementById('backBtn').onclick = () => renderHomePage(profile);
+
+  document.getElementById('saveUnlockBtn').onclick = async () => {
+    const val = document.getElementById('unlockInput').value;
+    const errEl = document.getElementById('unlockErr');
+    errEl.textContent = '';
+    if (!val) { errEl.textContent = '请选择时间'; return; }
+    const iso = `${val}:00+08:00`;
+    const { data: res, error: e2 } = await supabase.rpc('admin_set_unlock_time', {
+      p_token: token,
+      p_unlock_time: iso
+    });
+    if (e2 || !res?.ok) {
+      errEl.textContent = '保存失败：' + (res?.error || e2?.message || '');
+      return;
+    }
+    showModal('保存成功', `<p>祝福查看时间已修改为：</p><p style="color:#ffce7a;">${esc(formatTime(iso))}</p>`);
+    renderAdminPage(profile);
+  };
+
+  document.getElementById('createBtn').onclick = async () => {
+    const u = document.getElementById('newUser').value.trim();
+    const p = document.getElementById('newPass').value.trim();
+    const errEl = document.getElementById('createErr');
+    errEl.textContent = '';
+    if (!u || !p) { errEl.textContent = '请填写用户名和密码'; return; }
+    const { data: res, error: e2 } = await supabase.rpc('admin_create_account', {
+      p_token: token, p_username: u, p_password: p
+    });
+    if (e2 || !res?.ok) {
+      errEl.textContent = '创建失败：' + (res?.error || e2?.message || '');
+      return;
+    }
+    showModal('创建成功', `<p>账号 <b>${esc(u)}</b> 已创建。</p><p>随机树号为：<b style="color:#ffce7a;">${res.tree_no}</b></p>`);
+    renderAdminPage(profile);
+  };
+
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.onclick = async () => {
+      const treeNo = Number(btn.dataset.view);
+      const { data: res, error: e2 } = await supabase.rpc('admin_get_blessings', {
+        p_token: token, p_tree_no: treeNo
+      });
+      if (e2 || !res?.ok) return alert('加载失败：' + (res?.error || e2?.message || ''));
+      const list = res.blessings || [];
+      const html = list.map((b, i) => `
+        <div class="blessing-item">
+          <div class="sig">${i + 1}. ${esc(b.signature)} ${b.is_public ? '（公开）' : '（私密）'}</div>
+          <div>${esc(b.content)}</div>
+        </div>`).join('');
+      showModal(`树 ${treeNo} 的全部祝福`, html || '<p>暂无祝福</p>');
+    };
+  });
+
+  document.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = async () => {
+      const uname = btn.dataset.del;
+      if (!confirm(`确定删除账号「${uname}」吗？\n该账号的圣诞树和所有祝福会一并删除，不可恢复。`)) return;
+      const { data: res, error: e2 } = await supabase.rpc('admin_delete_account', {
+        p_token: token, p_username: uname
+      });
+      if (e2 || !res?.ok) return alert('删除失败：' + (res?.error || e2?.message || ''));
+      showModal('删除成功', `<p>账号 <b>${esc(uname)}</b> 已删除。</p>`);
+      renderAdminPage(profile);
+    };
+  });
+}
+
+(async function init() {
+  const invite = getQuery('invite');
+  if (invite) {
+    const n = Number(invite);
+    if (!Number.isInteger(n) || n < 1000 || n > 9999) {
+      app.innerHTML = `<div class="center-card"><h2 style="text-align:center;">邀请链接无效</h2><button class="btn" id="toLogin">去登录</button></div>`;
+      document.getElementById('toLogin').onclick = () => { history.replaceState(null, '', location.pathname); renderLoginPage(); };
+      return;
+    }
+    renderOtherTreePage(n, null, true);
+    return;
+  }
+
+  const profile = await getMyProfile();
+  if (!profile) renderLoginPage();
+  else renderHomePage(profile);
+})();
+</script>
+</body>
+</html>
