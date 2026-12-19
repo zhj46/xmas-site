@@ -284,13 +284,38 @@
 <body>
 <div id="app"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://gdzsemlaxhjdqmvxvedz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4SH2VC3waldxjyPLGNr6GA_DhsFkXqj';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const TOKEN_KEY = 'xmas_token';
 const app = document.getElementById('app');
+
+async function rpc(fn, params) {
+  const url = `${SUPABASE_URL}/rest/v1/rpc/${fn}`;
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(params || {})
+    });
+  } catch (err) {
+    throw new Error('网络连接失败：无法访问云端数据库（' + err.message + '）');
+  }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) {}
+  if (!res.ok) {
+    const msg = (data && (data.message || data.error_description || data.error || data.hint)) || text || ('HTTP ' + res.status);
+    throw new Error('云端接口错误：' + msg);
+  }
+  return data;
+}
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, m => ({
@@ -317,18 +342,21 @@ function showModal(title, bodyHtml) {
 }
 
 async function loginWithUsername(username, password) {
-  const { data, error } = await supabase.rpc('login', { p_username: username, p_password: password });
-  if (error) throw new Error(error.message);
-  if (!data?.ok) throw new Error(data?.error || '登录失败');
+  const data = await rpc('login', { p_username: username, p_password: password });
+  if (!data || !data.ok) throw new Error((data && data.error) || '登录失败');
   localStorage.setItem(TOKEN_KEY, data.token);
   return data.user;
 }
 async function getMyProfile() {
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) return null;
-  const { data, error } = await supabase.rpc('get_my_profile', { p_token: token });
-  if (error || !data?.ok) { localStorage.removeItem(TOKEN_KEY); return null; }
-  return data.user;
+  try {
+    const data = await rpc('get_my_profile', { p_token: token });
+    if (!data || !data.ok) { localStorage.removeItem(TOKEN_KEY); return null; }
+    return data.user;
+  } catch (e) {
+    return null;
+  }
 }
 
 function renderLoginPage() {
@@ -348,6 +376,7 @@ function renderLoginPage() {
     const p = document.getElementById('loginPass').value;
     const errEl = document.getElementById('loginErr');
     if (!u || !p) { errEl.textContent = '请输入用户名和密码'; return; }
+    errEl.textContent = '登录中...';
     try {
       const user = await loginWithUsername(u, p);
       renderHomePage(user);
@@ -495,12 +524,22 @@ function treeSVG() {
 }
 
 async function renderMyTreePage(profile) {
+  app.innerHTML = `<p class="tip">加载中...</p>`;
   const token = localStorage.getItem(TOKEN_KEY);
-  const { data, error } = await supabase.rpc('get_my_tree', { p_token: token });
-  if (error || !data?.ok) {
-    app.innerHTML = `<p class="tip">加载失败：${esc(data?.error || error?.message || '未知错误')}</p>`;
+  let data;
+  try {
+    data = await rpc('get_my_tree', { p_token: token });
+  } catch (e) {
+    app.innerHTML = `<div class="center-card"><h2 style="text-align:center;">加载失败</h2><p class="sub" style="text-align:center;">${esc(e.message)}</p><button class="btn" id="backBtn">返回首页</button></div>`;
+    document.getElementById('backBtn').onclick = () => renderHomePage(profile);
     return;
   }
+  if (!data || !data.ok) {
+    app.innerHTML = `<div class="center-card"><h2 style="text-align:center;">加载失败</h2><p class="sub" style="text-align:center;">${esc((data && data.error) || '未知错误')}</p><button class="btn" id="backBtn">返回首页</button></div>`;
+    document.getElementById('backBtn').onclick = () => renderHomePage(profile);
+    return;
+  }
+
   const treeNo = data.tree_no;
   const blessings = data.blessings || [];
   const unlockTime = data.unlock_time;
@@ -554,7 +593,7 @@ async function renderMyTreePage(profile) {
         await navigator.clipboard.writeText(url);
         showModal('分享链接', `<p>邀请链接已复制：</p><p style="word-break:break-all;color:#ffce7a;font-size:13px;">${esc(url)}</p><p class="wordcount">对方打开后无需登录，可直接给你写祝福。</p>`);
       } catch (e) {
-        showModal('分享链接', `<p style="word-break:break-all;color:#ffce7a;font-size:13px;">${esc(url)}</p>`);
+        showModal('分享链接', `<p style="word-break:break-all;color:#ffce7a;font-size:13px;">${esc(url)}</p><p class="wordcount">请手动复制上面的链接。</p>`);
       }
     };
 
@@ -597,12 +636,27 @@ const ICONS = [
 
 async function renderOtherTreePage(treeNo, user, fromInvite) {
   app.innerHTML = `<p class="tip">加载中...</p>`;
-  const { data, error } = await supabase.rpc('get_other_tree_preview', { p_tree_no: Number(treeNo) });
-  if (error || !data?.ok) {
+  let data;
+  try {
+    data = await rpc('get_other_tree_preview', { p_tree_no: Number(treeNo) });
+  } catch (e) {
+    app.innerHTML = `
+      <div class="center-card">
+        <h2 style="text-align:center;">加载失败</h2>
+        <p class="sub" style="text-align:center;">${esc(e.message)}</p>
+        <button class="btn" id="backBtn">返回</button>
+      </div>`;
+    document.getElementById('backBtn').onclick = () => {
+      if (fromInvite) renderLoginPage();
+      else renderHomePage(user);
+    };
+    return;
+  }
+  if (!data || !data.ok) {
     app.innerHTML = `
       <div class="center-card">
         <h2 style="text-align:center;">树号不存在</h2>
-        <p class="sub" style="text-align:center;">${esc(data?.error || error?.message || '请确认树号是否正确')}</p>
+        <p class="sub" style="text-align:center;">${esc((data && data.error) || '请确认树号是否正确')}</p>
         <button class="btn" id="backBtn">返回</button>
       </div>`;
     document.getElementById('backBtn').onclick = () => {
@@ -783,14 +837,21 @@ function bindWriteForm(treeNo, user, fromInvite) {
 
     const isPublic = !document.getElementById('publicCheck').checked;
 
-    const { data, error } = await supabase.rpc('write_blessing', {
-      p_tree_no: Number(treeNo),
-      p_content: content,
-      p_signature: signature,
-      p_is_public: isPublic
-    });
-    if (error) { errEl.textContent = '提交失败：' + error.message; return; }
-    if (!data?.ok) { errEl.textContent = '提交失败：' + (data?.error || '未知错误'); return; }
+    try {
+      const data = await rpc('write_blessing', {
+        p_tree_no: Number(treeNo),
+        p_content: content,
+        p_signature: signature,
+        p_is_public: isPublic
+      });
+      if (!data || !data.ok) {
+        errEl.textContent = '提交失败：' + ((data && data.error) || '未知错误');
+        return;
+      }
+    } catch (e) {
+      errEl.textContent = '提交失败：' + e.message;
+      return;
+    }
 
     if (fromInvite) {
       app.innerHTML = `
@@ -815,10 +876,19 @@ function bindWriteForm(treeNo, user, fromInvite) {
 }
 
 async function renderAdminPage(profile) {
+  app.innerHTML = `<p class="tip">加载中...</p>`;
   const token = localStorage.getItem(TOKEN_KEY);
-  const { data, error } = await supabase.rpc('admin_list_accounts', { p_token: token });
-  if (error || !data?.ok) {
-    app.innerHTML = `<p class="tip">加载失败：${esc(data?.error || error?.message || '无权限')}</p>`;
+  let data;
+  try {
+    data = await rpc('admin_list_accounts', { p_token: token });
+  } catch (e) {
+    app.innerHTML = `<div class="center-card"><h2 style="text-align:center;">加载失败</h2><p class="sub" style="text-align:center;">${esc(e.message)}</p><button class="btn" id="backBtn">返回首页</button></div>`;
+    document.getElementById('backBtn').onclick = () => renderHomePage(profile);
+    return;
+  }
+  if (!data || !data.ok) {
+    app.innerHTML = `<div class="center-card"><h2 style="text-align:center;">加载失败</h2><p class="sub" style="text-align:center;">${esc((data && data.error) || '无权限')}</p><button class="btn" id="backBtn">返回首页</button></div>`;
+    document.getElementById('backBtn').onclick = () => renderHomePage(profile);
     return;
   }
 
@@ -881,12 +951,14 @@ async function renderAdminPage(profile) {
     errEl.textContent = '';
     if (!val) { errEl.textContent = '请选择时间'; return; }
     const iso = `${val}:00+08:00`;
-    const { data: res, error: e2 } = await supabase.rpc('admin_set_unlock_time', {
-      p_token: token,
-      p_unlock_time: iso
-    });
-    if (e2 || !res?.ok) {
-      errEl.textContent = '保存失败：' + (res?.error || e2?.message || '');
+    try {
+      const res = await rpc('admin_set_unlock_time', { p_token: token, p_unlock_time: iso });
+      if (!res || !res.ok) {
+        errEl.textContent = '保存失败：' + ((res && res.error) || '未知错误');
+        return;
+      }
+    } catch (e) {
+      errEl.textContent = '保存失败：' + e.message;
       return;
     }
     showModal('保存成功', `<p>祝福查看时间已修改为：</p><p style="color:#ffce7a;">${esc(formatTime(iso))}</p>`);
@@ -899,31 +971,35 @@ async function renderAdminPage(profile) {
     const errEl = document.getElementById('createErr');
     errEl.textContent = '';
     if (!u || !p) { errEl.textContent = '请填写用户名和密码'; return; }
-    const { data: res, error: e2 } = await supabase.rpc('admin_create_account', {
-      p_token: token, p_username: u, p_password: p
-    });
-    if (e2 || !res?.ok) {
-      errEl.textContent = '创建失败：' + (res?.error || e2?.message || '');
-      return;
+    try {
+      const res = await rpc('admin_create_account', { p_token: token, p_username: u, p_password: p });
+      if (!res || !res.ok) {
+        errEl.textContent = '创建失败：' + ((res && res.error) || '未知错误');
+        return;
+      }
+      showModal('创建成功', `<p>账号 <b>${esc(u)}</b> 已创建。</p><p>随机树号为：<b style="color:#ffce7a;">${res.tree_no}</b></p>`);
+      renderAdminPage(profile);
+    } catch (e) {
+      errEl.textContent = '创建失败：' + e.message;
     }
-    showModal('创建成功', `<p>账号 <b>${esc(u)}</b> 已创建。</p><p>随机树号为：<b style="color:#ffce7a;">${res.tree_no}</b></p>`);
-    renderAdminPage(profile);
   };
 
   document.querySelectorAll('[data-view]').forEach(btn => {
     btn.onclick = async () => {
       const treeNo = Number(btn.dataset.view);
-      const { data: res, error: e2 } = await supabase.rpc('admin_get_blessings', {
-        p_token: token, p_tree_no: treeNo
-      });
-      if (e2 || !res?.ok) return alert('加载失败：' + (res?.error || e2?.message || ''));
-      const list = res.blessings || [];
-      const html = list.map((b, i) => `
-        <div class="blessing-item">
-          <div class="sig">${i + 1}. ${esc(b.signature)} ${b.is_public ? '（公开）' : '（私密）'}</div>
-          <div>${esc(b.content)}</div>
-        </div>`).join('');
-      showModal(`树 ${treeNo} 的全部祝福`, html || '<p>暂无祝福</p>');
+      try {
+        const res = await rpc('admin_get_blessings', { p_token: token, p_tree_no: treeNo });
+        if (!res || !res.ok) return alert('加载失败：' + ((res && res.error) || ''));
+        const list = res.blessings || [];
+        const html = list.map((b, i) => `
+          <div class="blessing-item">
+            <div class="sig">${i + 1}. ${esc(b.signature)} ${b.is_public ? '（公开）' : '（私密）'}</div>
+            <div>${esc(b.content)}</div>
+          </div>`).join('');
+        showModal(`树 ${treeNo} 的全部祝福`, html || '<p>暂无祝福</p>');
+      } catch (e) {
+        alert('加载失败：' + e.message);
+      }
     };
   });
 
@@ -931,12 +1007,14 @@ async function renderAdminPage(profile) {
     btn.onclick = async () => {
       const uname = btn.dataset.del;
       if (!confirm(`确定删除账号「${uname}」吗？\n该账号的圣诞树和所有祝福会一并删除，不可恢复。`)) return;
-      const { data: res, error: e2 } = await supabase.rpc('admin_delete_account', {
-        p_token: token, p_username: uname
-      });
-      if (e2 || !res?.ok) return alert('删除失败：' + (res?.error || e2?.message || ''));
-      showModal('删除成功', `<p>账号 <b>${esc(uname)}</b> 已删除。</p>`);
-      renderAdminPage(profile);
+      try {
+        const res = await rpc('admin_delete_account', { p_token: token, p_username: uname });
+        if (!res || !res.ok) return alert('删除失败：' + ((res && res.error) || ''));
+        showModal('删除成功', `<p>账号 <b>${esc(uname)}</b> 已删除。</p>`);
+        renderAdminPage(profile);
+      } catch (e) {
+        alert('删除失败：' + e.message);
+      }
     };
   });
 }
@@ -946,17 +1024,17 @@ async function renderAdminPage(profile) {
   if (invite) {
     const n = Number(invite);
     if (!Number.isInteger(n) || n < 1000 || n > 9999) {
-      app.innerHTML = `<div class="center-card"><h2 style="text-align:center;">邀请链接无效</h2><button class="btn" id="toLogin">去登录</button></div>`;
-      document.getElementById('toLogin').onclick = () => { history.replaceState(null, '', location.pathname); renderLoginPage(); };
+      renderLoginPage();
       return;
     }
     renderOtherTreePage(n, null, true);
     return;
   }
 
+  // 先渲染登录页，避免网络慢或未登录时出现空白
+  renderLoginPage();
   const profile = await getMyProfile();
-  if (!profile) renderLoginPage();
-  else renderHomePage(profile);
+  if (profile) renderHomePage(profile);
 })();
 </script>
 </body>
